@@ -13,7 +13,7 @@
 
 ## 2. Route exceptions in Make
 
-Import [make.json](make.json) as a blueprint into a **new empty scenario**. Save with scheduling off. Run once and inspect the output of the final Tools module. The expected two bundles are a tablet coverage check and a mobile screenshot review. Connect a private ticket queue after the filter if needed. This route examines delivered rows only. Use the n8n reconciliation above to catch absent views.
+[Use this scenario on Make](https://eu1.make.com/public/shared-scenario/ktDo5tORYJ3/flag-hidden-product-prices-and-incomplet) or import [make.json](make.json) as a blueprint into a **new empty scenario**. Save with scheduling off. Run once and inspect the output of the final Tools module. The expected two bundles are a tablet coverage check and a mobile screenshot review. Connect a private ticket queue after the filter if needed. This route examines delivered rows only. Use the n8n reconciliation above to catch absent views.
 
 ## 3. Connect a completed audit
 
