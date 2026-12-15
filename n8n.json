@@ -99,30 +99,46 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "content": "## Review an ecommerce release across devices\nRun manually with synthetic rows. Inspect the CSV for a hidden mobile price and a tablet coverage gap. No login or Actor run required for the example.",
-        "width": 485,
-        "height": 175,
-        "color": 4
+        "content": "### How it works\nEcommerce QA teams can check a release across desktop, tablet and mobile. This workflow compares expected page and device pairs with a completed audit and exports one CSV row per planned view. Review findings against screenshots. Missing, duplicate or incomplete rows cannot pass. A clear view only covers the declared visual checks.\n\n### Setup\nRun manually with the included synthetic dataset from GitHub. No credentials are needed. Download the CSV in the final node. Expect CLEAR on desktop, UNKNOWN on tablet and REVIEW on mobile.\n\n### Customization\nFor live data, use a completed Website Visual Intelligence Pro audit on Apify. Actor usage may cost money. Replace the sample URL in Read audit rows with https://api.apify.com/v2/datasets/DATASET_ID/items?format=json&limit=1001 using your dataset ID. Only then add a scoped Bearer credential for api.apify.com. Never send credentials to GitHub. Set Expected views to the exact URLs, one per line, and comma-separated device names. Limit each run to 1,000 views. Unexpected views stop the workflow.",
+        "width": 510,
+        "height": 750,
+        "color": 1
       },
       "position": [
-        -40,
-        -60
+        -610,
+        -70
       ]
     },
     {
       "id": "aa015607-9061-4d55-b836-9ad0e3c2c507",
-      "name": "Connect a real audit",
+      "name": "Audit inputs",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "content": "## Use your own Apify dataset\nReplace the sample URL first with https://api.apify.com/v2/datasets/DATASET_ID/items?format=json&limit=1001 using a completed audit. Add a dedicated Apify bearer credential only for api.apify.com. Match pages and devices to the audit. Review incomplete rows before release.",
-        "width": 680,
-        "height": 200,
-        "color": 5
+        "content": "### Set the audit scope and read the results\nUse one dataset. Check the destination host before adding authentication.",
+        "width": 730,
+        "height": 385,
+        "color": 7
       },
       "position": [
-        475,
-        -60
+        -65,
+        45
+      ]
+    },
+    {
+      "id": "aa015607-9061-4d55-b836-9ad0e3c2c508",
+      "name": "Review and export",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "### Reconcile views and export the review queue\nInvestigate UNKNOWN rows before signing off.",
+        "width": 485,
+        "height": 385,
+        "color": 7
+      },
+      "position": [
+        680,
+        45
       ]
     }
   ],
