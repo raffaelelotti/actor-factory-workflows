@@ -1,0 +1,141 @@
+{
+  "name": "Flag hidden product prices and incomplete storefront checks from Apify",
+  "flow": [
+    {
+      "id": 1,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "url": "https://raw.githubusercontent.com/raffaelelotti/actor-factory-workflows/main/sample.json",
+        "serializeUrl": false,
+        "method": "get",
+        "headers": [],
+        "qs": [],
+        "bodyType": "",
+        "parseResponse": false,
+        "timeout": "20",
+        "shareCookies": false,
+        "rejectUnauthorized": true,
+        "followRedirect": false,
+        "followAllRedirects": false,
+        "gzip": true,
+        "useQuerystring": false
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "Read synthetic audit JSON • use your own Apify dataset for live reviews"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": {
+        "type": ""
+      },
+      "mapper": {
+        "json": "{{1.data}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0,
+          "name": "One product view per bundle"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "scope": "roundtrip",
+        "variables": [
+          {
+            "name": "page",
+            "value": "{{2.url}}"
+          },
+          {
+            "name": "device",
+            "value": "{{2.device}}"
+          },
+          {
+            "name": "auditStatus",
+            "value": "{{2.audit.status}}"
+          },
+          {
+            "name": "findingCount",
+            "value": "{{length(ifempty(2.audit.findings; emptyarray))}}"
+          },
+          {
+            "name": "action",
+            "value": "{{if(length(ifempty(2.audit.findings; emptyarray)) > 0; \"Inspect screenshot\"; \"Resolve incomplete coverage\")}}"
+          }
+        ]
+      },
+      "filter": {
+        "name": "Needs human review",
+        "conditions": [
+          [
+            {
+              "a": "{{2.status}}",
+              "o": "text:notequal",
+              "b": "ok"
+            }
+          ],
+          [
+            {
+              "a": "{{2.audit.status}}",
+              "o": "text:notequal",
+              "b": "complete"
+            }
+          ],
+          [
+            {
+              "a": "{{length(ifempty(2.audit.findings; emptyarray))}}",
+              "o": "number:greater",
+              "b": "0"
+            }
+          ],
+          [
+            {
+              "a": "{{length(ifempty(2.audit.incomplete; emptyarray))}}",
+              "o": "number:greater",
+              "b": "0"
+            }
+          ]
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0,
+          "name": "Review queue • inspect output or connect your own tracker"
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 1,
+      "autoCommit": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}
