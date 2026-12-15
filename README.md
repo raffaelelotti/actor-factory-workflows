@@ -1,4 +1,118 @@
-# Apify workflows for n8n, Make and MCP
+# Apify hiring signals and ecommerce QA for n8n, Make and MCP
+
+[Open the workflow guide](https://raffaelelotti.github.io/actor-factory-workflows/#live) · [Configure the first run](#first-run) · [Run with MCP](#run-with-mcp)
+
+## Weekly hiring signals for CRM
+
+Find companies hiring across engineering and sales. Give recruiters and B2B teams two job links per account to verify before a CRM update. USD 0.040 per start, even with no matches, plus 0.004 per employer. Five employers by default. **Default Apify cap per run USD 0.060.**
+
+[Download n8n JSON](https://raffaelelotti.github.io/actor-factory-workflows/hiring-n8n.json) · [Use this scenario on Make](https://eu1.make.com/public/shared-scenario/7m6hLa0fmB6/apify-weekly-hiring-signals-for-crm) · [Make JSON](https://raffaelelotti.github.io/actor-factory-workflows/hiring-make.json) · [Actor and current pricing](https://apify.com/actor_factory/job-search-hiring-signals?utm_source=workflow_docs&utm_medium=documentation&utm_campaign=af_workflows_v2)
+
+## Product page QA on three devices
+
+Check a product title, price and stock message after a release. Separate desktop, tablet and mobile findings from incomplete coverage. USD 0.018 per delivered audit view. One public product page at three sizes. **Default Apify cap per run USD 0.054.**
+
+[Download n8n JSON](https://raffaelelotti.github.io/actor-factory-workflows/audit-n8n.json) · [Use this scenario on Make](https://eu1.make.com/public/shared-scenario/JsXSOy4c9f0/apify-live-storefront-qa-by-device) · [Make JSON](https://raffaelelotti.github.io/actor-factory-workflows/audit-make.json) · [Actor and current pricing](https://apify.com/actor_factory/website-visual-intelligence-pro?utm_source=workflow_docs&utm_medium=documentation&utm_campaign=af_workflows_v2)
+
+## First run
+
+Both workflows call Apify directly. Pick **one** platform. Start with scheduling off. You need your own Apify account with available credit and permission to run the selected Actor. Review the current price. Caps apply separately to every execution, including repeats. Set an account spending limit too. Make operations and n8n executions are separate.
+
+- **n8n** — Import the JSON into an empty workflow. In **Run Apify once**, select a Bearer Auth credential containing just your scoped Apify token. Review **Campaign settings** including capUsd. Execute manually and download the file from **Export review CSV**. To automate delivery connect your private destination to the preceding structured rows or to the CSV file.
+- **Make** — Choose **Use this scenario** or import the blueprint into an empty scenario. Open HTTP and select an API key keychain. Use header **Authorization** and a private key value consisting of **Bearer**, a space and your token. Check **maxTotalChargeUsd** in query parameters and the JSON request body. Run once. Map the final Tools variables to your own destination. Make emits a bundle per delivered row. With confidential processing, execution details can be hidden.
+- Verify that the credential is attached only to https://api.apify.com and keep redirects off. Never put secrets in workflow fields, files, chat or URLs. A timeout can leave a completed, billable run. Inspect Apify Console and recover its dataset before retrying. Do not retry POST automatically.
+
+### Staffing agencies and B2B sales
+
+Start with two US searches over 30 days. For a recruiting desk try **Engineer | GB | London** as the only search. In Make set minSearches to 1 for that case. Two distinct titles are still required. Use excludeCompanies for existing clients. In n8n enter one search or excluded company per line. In Make use JSON arrays for those two fields.
+
+Use key (Make upsertKey) to update an existing CRM account or insert a new one. Check both job links before treating a signal as current. Keep CHECK_COVERAGE or incomplete coverage in a separate queue. Skip NO_NEW_ROWS and empty keys. No bundles can also mean no matches. Inspect the run summary. Neither workflow sends outreach.
+
+For recurring use, connect a private destination first. The n8n weekly trigger starts disabled. Confirm the time zone, enable Monday 08:00 and publish only when ready. Successful triggered production runs keep employer keys in workflow static data. Manual tests do not persist them. Changing the campaign, searches or days resets that scope. Archive before 2,000 keys and avoid overlapping runs. Use an idempotent CRM upsert even with this cache. Optional priorKeys seeds n8n. Make needs its own schedule and state. Feed saved keys into previousKeys as one newline-separated JSON string (empty string initially), or deduplicate downstream. Downstream filtering does not reverse charges. For 1–50 employers budget USD 0.040 + 0.004 × rows, up to 0.240 in n8n.
+
+### Storefront QA after a release
+
+The first run checks a real Books to Scrape sandbox product. For an authorized store replace the page, three distinct CSS selectors and stock text together. Use one public HTTPS URL without queries, commas or fragments. Set permission to true in n8n only after verifying access rights. In Make the supplied authorized flag is for the sandbox. Never submit unapproved URLs.
+
+Require exactly one result per expected device. Inspect REVIEW findings and screenshots, send UNKNOWN to manual review and log CLEAR only for checks performed. n8n reconciles missing and repeated devices. Make handles delivered rows only, so reconcile the three devices before approval. A visible price is not a checkout test.
+
+## Run with MCP
+
+Use [the two scoped tool profiles](mcp-actors.json) with OAuth for individual Actor access. Enable only the one you need. These presets do not enforce a budget. For a capped execution configure the [Apify MCP server](https://docs.apify.com/mcp) with this HTTP URL instead.
+
+    https://mcp.apify.com?tools=call-actor,get-actor-run,get-dataset-items
+
+Restrict approval to the selected Actor. Use **call-actor** once with one argument object below. Keep maxTotalChargeUsd under callOptions. If the client omits the cap, stop and use the capped workflows. For a pending run use **get-actor-run** and then **get-dataset-items** with the existing defaultDatasetId. Do not start a second run. Apply the same evidence checks as above.
+
+### Weekly hiring signals for CRM via MCP
+
+    {
+      "actor": "actor_factory/job-search-hiring-signals",
+      "input": {
+        "searches": [
+          "Engineer | US",
+          "Account Executive | US"
+        ],
+        "mode": "employers",
+        "minDistinctTitles": 2,
+        "minSearches": 2,
+        "postedWithinDays": 30,
+        "maxResults": 5,
+        "excludeCompanies": [],
+        "previousKeys": ""
+      },
+      "waitSecs": 45,
+      "callOptions": {
+        "memory": 1024,
+        "timeout": 180,
+        "maxTotalChargeUsd": 0.06
+      }
+    }
+
+### Product page QA on three devices via MCP
+
+    {
+      "actor": "actor_factory/website-visual-intelligence-pro",
+      "input": {
+        "mode": "audit",
+        "authorized": true,
+        "urls": [
+          "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html"
+        ],
+        "devices": [
+          "desktop",
+          "tablet",
+          "mobile"
+        ],
+        "checks": [
+          {
+            "selector": ".product_main h1",
+            "label": "Product title"
+          },
+          {
+            "selector": ".product_main .price_color",
+            "label": "Product price"
+          },
+          {
+            "selector": ".product_main .availability",
+            "label": "Availability",
+            "expectedText": "In stock"
+          }
+        ],
+        "maxCaptures": 3,
+        "bundleImages": false
+      },
+      "waitSecs": 45,
+      "callOptions": {
+        "memory": 2048,
+        "timeout": 180,
+        "maxTotalChargeUsd": 0.054
+      }
+    }
+
+## Optional offline walkthrough
+
+The remaining examples process existing data without starting an Actor. Keep their HTTP steps free of credentials while using sample data.
 
 **Can shoppers see the price on mobile after a theme release?** Turn a product page audit into an exception queue and a CSV checklist. Try the synthetic example first. No Apify account or Actor run is needed for the sample. Your automation platform may count workflow operations.
 
@@ -51,4 +165,4 @@ To use one specific Actor with OAuth, copy the corresponding tool URL from the [
 | [compare PDF revisions by page](https://apify.com/actor_factory/pdf-revision-desk/examples/pdr-edition-changes?utm_source=github&utm_medium=documentation&utm_campaign=af_workflows_v1) | Document reviewers | Keep the previous edition for the next comparison. |
 | [DOI citation verification](https://apify.com/actor_factory/doi-citation-audit/examples/check-ai-generated-citations-for-doi-title-mismatches?utm_source=github&utm_medium=documentation&utm_campaign=af_workflows_v1) | Journal editors | Run the same check when the revised manuscript arrives. |
 
-Maintained by Actor Factory, the publisher of these Apify Actors. You may copy and adapt the example workflows for your own use. The examples contain synthetic observations, no private integrations and no Actor implementation. Review all imported workflows before using them with your data.
+Maintained by Actor Factory, the publisher of these Apify Actors. You may copy and adapt the example workflows for your own use. Only the sample rows are synthetic. Live workflows include no private connections or Actor source code. Review all imported workflows before using them with your data.
