@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "apify-audit": {
+      "type": "http",
+      "url": "https://mcp.apify.com?tools=actor_factory/website-visual-intelligence-pro"
+    },
+    "apify-hiring": {
+      "type": "http",
+      "url": "https://mcp.apify.com?tools=actor_factory/job-search-hiring-signals"
+    }
+  }
+}
