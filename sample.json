@@ -1,0 +1,49 @@
+[
+  {
+    "url": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+    "device": "desktop",
+    "mode": "audit",
+    "status": "ok",
+    "audit": {
+      "status": "complete",
+      "checksRun": 4,
+      "incomplete": [],
+      "findings": []
+    }
+  },
+  {
+    "url": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+    "device": "tablet",
+    "mode": "audit",
+    "status": "ok",
+    "audit": {
+      "status": "incomplete",
+      "checksRun": 4,
+      "incomplete": [
+        {
+          "label": "Availability",
+          "reason": "Ambiguous selector"
+        }
+      ],
+      "findings": []
+    }
+  },
+  {
+    "url": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+    "device": "mobile",
+    "mode": "audit",
+    "status": "ok",
+    "audit": {
+      "status": "complete",
+      "checksRun": 4,
+      "incomplete": [],
+      "findings": [
+        {
+          "label": "Product price",
+          "rule": "element-hidden",
+          "severity": "critical"
+        }
+      ]
+    }
+  }
+]
