@@ -1,0 +1,153 @@
+{
+  "name": "Apify | Live storefront QA by device",
+  "flow": [
+    {
+      "id": 1,
+      "module": "http:MakeRequest",
+      "version": 4,
+      "parameters": {
+        "authenticationType": "apiKey",
+        "tlsType": ""
+      },
+      "mapper": {
+        "url": "https://api.apify.com/v2/actors/actor_factory~website-visual-intelligence-pro/run-sync-get-dataset-items",
+        "method": "post",
+        "queryParameters": [
+          {
+            "name": "memory",
+            "value": "2048"
+          },
+          {
+            "name": "timeout",
+            "value": "180"
+          },
+          {
+            "name": "format",
+            "value": "json"
+          },
+          {
+            "name": "maxTotalChargeUsd",
+            "value": "0.054"
+          }
+        ],
+        "contentType": "json",
+        "inputMethod": "jsonString",
+        "jsonStringBodyContent": "{\n  \"mode\": \"audit\",\n  \"authorized\": true,\n  \"urls\": [\n    \"https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html\"\n  ],\n  \"devices\": [\n    \"desktop\",\n    \"tablet\",\n    \"mobile\"\n  ],\n  \"checks\": [\n    {\n      \"selector\": \".product_main h1\",\n      \"label\": \"Product title\"\n    },\n    {\n      \"selector\": \".product_main .price_color\",\n      \"label\": \"Product price\"\n    },\n    {\n      \"selector\": \".product_main .availability\",\n      \"label\": \"Availability\",\n      \"expectedText\": \"In stock\"\n    }\n  ],\n  \"maxCaptures\": 3,\n  \"bundleImages\": false\n}",
+        "timeout": 220,
+        "shareCookies": false,
+        "parseResponse": false,
+        "allowRedirects": false,
+        "stopOnHttpError": true,
+        "requestCompressedContent": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "Set Apify key and USD 0.054 run cap"
+        },
+        "parameters": [
+          {
+            "name": "authenticationType",
+            "type": "select",
+            "label": "Authentication type",
+            "required": true
+          },
+          {
+            "name": "apiKeyKeychain",
+            "type": "keychain:apikeyauth",
+            "label": "Credentials",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": {
+        "type": ""
+      },
+      "mapper": {
+        "json": "{{1.data}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 320,
+          "y": 0,
+          "name": "One view per bundle"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "scope": "roundtrip",
+        "variables": [
+          {
+            "name": "page",
+            "value": "{{2.url}}"
+          },
+          {
+            "name": "device",
+            "value": "{{2.device}}"
+          },
+          {
+            "name": "capture",
+            "value": "{{2.status}}"
+          },
+          {
+            "name": "coverage",
+            "value": "{{2.audit.status}}"
+          },
+          {
+            "name": "decision",
+            "value": "{{if(2.status = \"ok\"; if(length(ifempty(2.audit.findings; emptyarray)) > 0; \"REVIEW\"; if(2.audit.status = \"complete\"; \"CLEAR\"; \"UNKNOWN\")); \"UNKNOWN\")}}"
+          },
+          {
+            "name": "findings",
+            "value": "{{length(ifempty(2.audit.findings; emptyarray))}}"
+          },
+          {
+            "name": "issues",
+            "value": "{{join(map(ifempty(2.audit.findings; emptyarray); \"rule\"); \", \")}}"
+          },
+          {
+            "name": "screenshot",
+            "value": "{{2.file}}"
+          },
+          {
+            "name": "error",
+            "value": "{{2.code}}"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 640,
+          "y": 0,
+          "name": "Route REVIEW and UNKNOWN to QA"
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 1,
+      "autoCommit": true,
+      "sequential": true,
+      "confidential": true,
+      "dataloss": false,
+      "dlq": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}
