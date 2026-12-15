@@ -12,6 +12,7 @@
       "mapper": {
         "url": "https://raw.githubusercontent.com/raffaelelotti/actor-factory-workflows/main/sample.json",
         "serializeUrl": false,
+        "useMtls": false,
         "method": "get",
         "headers": [],
         "qs": [],
