@@ -1,0 +1,165 @@
+{
+  "name": "Apify | Weekly hiring signals for CRM",
+  "flow": [
+    {
+      "id": 1,
+      "module": "http:MakeRequest",
+      "version": 4,
+      "parameters": {
+        "authenticationType": "apiKey",
+        "tlsType": ""
+      },
+      "mapper": {
+        "url": "https://api.apify.com/v2/actors/actor_factory~job-search-hiring-signals/run-sync-get-dataset-items",
+        "method": "post",
+        "queryParameters": [
+          {
+            "name": "memory",
+            "value": "1024"
+          },
+          {
+            "name": "timeout",
+            "value": "180"
+          },
+          {
+            "name": "format",
+            "value": "json"
+          },
+          {
+            "name": "maxTotalChargeUsd",
+            "value": "0.060"
+          }
+        ],
+        "contentType": "json",
+        "inputMethod": "jsonString",
+        "jsonStringBodyContent": "{\n  \"searches\": [\n    \"Engineer | US\",\n    \"Account Executive | US\"\n  ],\n  \"mode\": \"employers\",\n  \"minDistinctTitles\": 2,\n  \"minSearches\": 2,\n  \"postedWithinDays\": 30,\n  \"maxResults\": 5,\n  \"excludeCompanies\": [],\n  \"previousKeys\": \"\"\n}",
+        "timeout": 220,
+        "shareCookies": false,
+        "parseResponse": false,
+        "allowRedirects": false,
+        "stopOnHttpError": true,
+        "requestCompressedContent": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "Set Apify key and USD 0.060 run cap"
+        },
+        "parameters": [
+          {
+            "name": "authenticationType",
+            "type": "select",
+            "label": "Authentication type",
+            "required": true
+          },
+          {
+            "name": "apiKeyKeychain",
+            "type": "keychain:apikeyauth",
+            "label": "Credentials",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": {
+        "type": ""
+      },
+      "mapper": {
+        "json": "{{1.data}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 320,
+          "y": 0,
+          "name": "One employer per bundle"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "scope": "roundtrip",
+        "variables": [
+          {
+            "name": "account",
+            "value": "{{2.company}}"
+          },
+          {
+            "name": "upsertKey",
+            "value": "{{2.key}}"
+          },
+          {
+            "name": "action",
+            "value": "{{if(2.partial = false; \"Verify both postings\"; \"Review incomplete coverage\")}}"
+          },
+          {
+            "name": "distinctTitles",
+            "value": "{{2.distinctTitles}}"
+          },
+          {
+            "name": "matchedSearches",
+            "value": "{{2.matchedSearchCount}}"
+          },
+          {
+            "name": "role",
+            "value": "{{2.title}}"
+          },
+          {
+            "name": "source",
+            "value": "{{2.url}}"
+          },
+          {
+            "name": "secondRole",
+            "value": "{{2.secondJobTitle}}"
+          },
+          {
+            "name": "secondSource",
+            "value": "{{2.secondJobUrl}}"
+          },
+          {
+            "name": "postedAt",
+            "value": "{{2.postedAt}}"
+          },
+          {
+            "name": "observedAt",
+            "value": "{{2.observedAt}}"
+          },
+          {
+            "name": "runId",
+            "value": "{{2.runId}}"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 640,
+          "y": 0,
+          "name": "CRM review • upsert by employer key"
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 1,
+      "autoCommit": true,
+      "sequential": true,
+      "confidential": true,
+      "dataloss": false,
+      "dlq": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}
