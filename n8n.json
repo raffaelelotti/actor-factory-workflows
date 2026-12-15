@@ -115,9 +115,9 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "content": "### Set the audit scope and read the results\nUse one dataset. Check the destination host before adding authentication.",
+        "content": "### Set the audit scope and read the results\nEnter URLs in Expected views and keep one audit per dataset.\nConnect credentials only to api.apify.com, never to the sample.",
         "width": 730,
-        "height": 385,
+        "height": 405,
         "color": 7
       },
       "position": [
@@ -131,9 +131,9 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "content": "### Reconcile views and export the review queue\nInvestigate UNKNOWN rows before signing off.",
-        "width": 485,
-        "height": 385,
+        "content": "### Reconcile views and export the review queue\nREVIEW means inspect the screenshot. UNKNOWN means check coverage.\nDownload the file from the final node’s binary output.",
+        "width": 540,
+        "height": 405,
         "color": 7
       },
       "position": [
