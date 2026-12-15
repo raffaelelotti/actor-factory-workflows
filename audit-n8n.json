@@ -1,0 +1,288 @@
+{
+  "name": "Run an Apify product page audit and reconcile desktop, tablet and mobile in CSV",
+  "nodes": [
+    {
+      "id": "bc021607-9061-4d55-b836-9ad0e3c2c501",
+      "name": "Run once",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "id": "bc021607-9061-4d55-b836-9ad0e3c2c502",
+      "name": "Campaign settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "setting-capUsd",
+              "name": "capUsd",
+              "value": 0.054,
+              "type": "number"
+            },
+            {
+              "id": "setting-page",
+              "name": "page",
+              "value": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+              "type": "string"
+            },
+            {
+              "id": "setting-titleSelector",
+              "name": "titleSelector",
+              "value": ".product_main h1",
+              "type": "string"
+            },
+            {
+              "id": "setting-priceSelector",
+              "name": "priceSelector",
+              "value": ".product_main .price_color",
+              "type": "string"
+            },
+            {
+              "id": "setting-stockSelector",
+              "name": "stockSelector",
+              "value": ".product_main .availability",
+              "type": "string"
+            },
+            {
+              "id": "setting-stockText",
+              "name": "stockText",
+              "value": "In stock",
+              "type": "string"
+            },
+            {
+              "id": "setting-permission",
+              "name": "permission",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        220,
+        200
+      ]
+    },
+    {
+      "id": "bc021607-9061-4d55-b836-9ad0e3c2c503",
+      "name": "Check input and budget",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function plan(kind,s,memory={}){\n const fail=msg=>{throw Error(msg)};\n const list=v=>[...new Set(String(v||'').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean))];\n const cap=Number(s.capUsd);\n if(!Number.isFinite(cap)||cap<=0||Math.abs(cap*1000-Math.round(cap*1000))>1e-7)fail('Set a positive USD limit with at most three decimals.');\n if(kind==='audit'){\n  if(cap!==0.054)fail('Three audit views require an exact USD 0.054 cap.');\n  if(!/^https:\\/\\/[a-z0-9.-]+\\.[a-z]{2,}(?:\\/[^\\s,#?\\\\]*)?$/i.test(s.page))fail('Use one public HTTPS page without queries, commas or fragments.');\n  if(s.page!=='https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html'&&s.permission!==true)fail('Confirm permission to test this page.');\n  const checks=[{selector:s.titleSelector,label:'Product title'},{selector:s.priceSelector,label:'Product price'},{selector:s.stockSelector,label:'Availability',...(s.stockText?{expectedText:s.stockText}:{})}];\n  if(checks.some(x=>!x.selector?.trim()||x.selector.length>256)||new Set(checks.map(x=>x.selector.trim())).size!==3||s.stockText?.length>500)fail('Set three distinct selectors and check the stock text.');\n  return {cap,body:{mode:'audit',authorized:true,urls:[s.page],devices:['desktop','tablet','mobile'],checks,maxCaptures:3,bundleImages:false}}\n }\n if(kind!=='hiring')fail('Unsupported workflow');\n const searches=list(s.searches),excludeCompanies=list(s.excludeCompanies);\n if(!searches.length||searches.length>5||searches.some(x=>!/^.{1,100}?\\s*\\|\\s*[A-Z]{2}(\\s*\\|\\s*[^|]{1,90})?$/.test(x)||x.split('|').length>3||x.split('|').some(v=>!v.trim())||x.length>200))fail('Use one to five role | ISO country | optional location lines.');\n if(!Number.isInteger(s.days)||s.days<1||s.days>90||!Number.isInteger(s.rows)||s.rows<1||s.rows>50)fail('Choose 1–90 days and 1–50 employers.');\n if(!/^[a-zA-Z0-9-]{1,60}$/.test(s.campaign)||excludeCompanies.length>5000||excludeCompanies.some(x=>x.length>200))fail('Check campaign and exclusions.');\n if(cap>0.24||Math.round(cap*1000)<40+4*s.rows)fail('Allow USD 0.040 plus 0.004 per employer, up to 0.240. Reduce rows or revise the cap.');\n const scope=JSON.stringify([s.campaign,searches,s.days]);\n const previousKeys=[...new Set([...list(s.priorKeys),...(memory.scope===scope?memory.keys||[]:[])])];\n if(previousKeys.length+s.rows>2000||previousKeys.some(x=>!/^employer:[0-9a-f]{32}$/.test(x)))fail('Check employer keys. Archive this campaign before exceeding 2,000 keys.');\n return {scope,cap,body:{searches,mode:'employers',minDistinctTitles:2,minSearches:Math.min(2,searches.length),postedWithinDays:s.days,maxResults:s.rows,excludeCompanies,previousKeys:previousKeys.join('\\n')}}\n}\nreturn [{json:plan('audit',$input.first().json,{})}];"
+      },
+      "position": [
+        460,
+        200
+      ]
+    },
+    {
+      "id": "bc021607-9061-4d55-b836-9ad0e3c2c504",
+      "name": "Run Apify once",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/actor_factory~website-visual-intelligence-pro/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "memory",
+              "value": "2048"
+            },
+            {
+              "name": "timeout",
+              "value": "180"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.cap }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {
+          "timeout": 220000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "position": [
+        700,
+        200
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "bc021607-9061-4d55-b836-9ad0e3c2c505",
+      "name": "Reconcile device checks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function review(rows,plan){\n const list=key=>[...new Set(String(plan[key]||'').split(/[\\n,]/).map(s=>s.trim()).filter(Boolean))];\n const pages=list('pages'), widths=list('devices');\n if(!pages.length||pages.some(p=>!/^https?:\\/\\/[^\\s]+$/.test(p))||!widths.length||widths.some(d=>!['desktop','tablet','mobile'].includes(d))||pages.length*widths.length>1000)throw Error('Provide one to 1,000 expected views with HTTP(S) pages and desktop, tablet or mobile.');\n const map=new Map();\n for(const r of rows){\n  if(!r||!Object.keys(r).length)continue;\n  if(!pages.includes(r.url)||!widths.includes(r.device))throw Error('Unexpected page or device. Match the plan to one audit dataset.');\n  const k=[r.url,r.device].join(' ');\n  map.set(k,map.has(k)?null:r)\n }\n const safe=s=>String(s??'').replace(/[\\r\\n\\t]/g,' ').replace(/^\\s*[=+@-]/,\"'$&\").slice(0,320);\n return pages.flatMap(url=>widths.map(device=>{\n  const r=map.get(url+' '+device),a=r?.audit;\n  const findings=Array.isArray(a?.findings)?a.findings:[];\n  const gaps=Array.isArray(a?.incomplete)?a.incomplete:[];\n  const incomplete=!r||r.mode!=='audit'||r.status!=='ok'||a?.status!=='complete'||!Array.isArray(a?.findings)||!Array.isArray(a?.incomplete)||gaps.length>0;\n  const decision=findings.length?'REVIEW':incomplete?'UNKNOWN':'CLEAR';\n  const detail=r===undefined?'Missing view':r===null?'Duplicate view':findings.length?findings.map(f=>[f?.label,f?.rule].join(' / ')).join(' | '):incomplete?gaps[0]?.reason||r.code||'Check audit coverage':'Declared checks passed';\n  return {json:{page:url.split(/[?#]/)[0],device,decision,coverage:incomplete?'INCOMPLETE':'COMPLETE',findings:findings.length,detail:safe(detail),action:decision==='CLEAR'?'Keep evidence':decision==='REVIEW'?'Inspect screenshot before filing a ticket':'Check coverage and retry before sign-off'}}\n }))\n}\nconst r=$input.first().json; if(!Array.isArray(r.body)||r.statusCode!==201&&r.statusCode!==200)throw Error('Check the Apify run before retrying.'); const request=$('Check input and budget').first().json;\nreturn review(r.body,{pages:request.body.urls.join('\\n'),devices:request.body.devices.join(',')});"
+      },
+      "position": [
+        960,
+        200
+      ]
+    },
+    {
+      "id": "bc021607-9061-4d55-b836-9ad0e3c2c506",
+      "name": "Export review CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "release-review.csv",
+          "headerRow": true
+        }
+      },
+      "position": [
+        1190,
+        200
+      ]
+    },
+    {
+      "id": "bc021607-9061-4d55-b836-9ad0e3c2c507",
+      "name": "Read first",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "### How it works\nRun a live product page audit across three browser widths. Inspect the screenshot for REVIEW and investigate missing coverage for UNKNOWN. CLEAR covers only the declared visual checks.\n\n### Setup\nSelect your own Apify Bearer Auth credential in Run Apify once. Check Campaign settings before executing. Each manual or scheduled run can cost up to USD 0.054 for the three views. Never retry a timeout until you check Apify Console. Download the CSV in the final node.\n\n### Customization\nReplace the book sandbox URL, set three unique selectors and confirm permission. Only use authorized public HTTPS pages. Check stock text in the page language. Review failures in Apify Console.",
+        "color": 1,
+        "width": 500,
+        "height": 745
+      },
+      "position": [
+        -570,
+        -75
+      ]
+    },
+    {
+      "id": "bc021607-9061-4d55-b836-9ad0e3c2c508",
+      "name": "Configure",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "### Set scope and spend first\nOne set of settings produces one capped request.",
+        "color": 7,
+        "width": 705,
+        "height": 400
+      },
+      "position": [
+        -55,
+        55
+      ]
+    },
+    {
+      "id": "bc021607-9061-4d55-b836-9ad0e3c2c509",
+      "name": "Deliver",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "### Add your credential and check the evidence\nConnect your private destination before enabling any schedule.",
+        "color": 7,
+        "width": 710,
+        "height": 400
+      },
+      "position": [
+        655,
+        55
+      ]
+    }
+  ],
+  "connections": {
+    "Run once": {
+      "main": [
+        [
+          {
+            "node": "Campaign settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Campaign settings": {
+      "main": [
+        [
+          {
+            "node": "Check input and budget",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check input and budget": {
+      "main": [
+        [
+          {
+            "node": "Run Apify once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Apify once": {
+      "main": [
+        [
+          {
+            "node": "Reconcile device checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reconcile device checks": {
+      "main": [
+        [
+          {
+            "node": "Export review CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "executionTimeout": 260
+  },
+  "pinData": {}
+}
